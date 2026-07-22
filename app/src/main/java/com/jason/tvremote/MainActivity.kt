@@ -1,0 +1,313 @@
+package com.jason.tvremote
+
+import android.content.Context
+import android.net.wifi.WifiManager
+import android.os.Bundle
+import android.util.Base64
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.*
+import okhttp3.*
+import java.net.*
+import java.util.concurrent.TimeUnit
+
+data class Device(val ip: String, val name: String)
+
+class MainActivity : ComponentActivity() {
+
+    private var multicastLock: WifiManager.MulticastLock? = null
+    private val client = OkHttpClient.Builder()
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .build()
+    private var socket: WebSocket? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        multicastLock = wifi.createMulticastLock("tvremote_lock").apply {
+            setReferenceCounted(true)
+            acquire()
+        }
+
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                RemoteApp(
+                    onDiscover = { onFound -> discoverDevices(onFound) },
+                    onConnect = { ip, onStatus -> connect(ip, onStatus) },
+                    onSendKey = { key -> sendKey(key) }
+                )
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        multicastLock?.release()
+        socket?.close(1000, "closing")
+    }
+
+    // Real SSDP (UPnP) discovery — sends an M-SEARCH multicast packet and
+    // collects whichever devices reply. This is the same mechanism native
+    // smart-TV apps use; browsers cannot do this at all.
+    private fun discoverDevices(onFound: (Device) -> Unit) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val socket = DatagramSocket().apply { soTimeout = 3000 }
+                val group = InetAddress.getByName("239.255.255.250")
+                val message = "M-SEARCH * HTTP/1.1\r\n" +
+                        "HOST: 239.255.255.250:1900\r\n" +
+                        "MAN: \"ssdp:discover\"\r\n" +
+                        "MX: 3\r\n" +
+                        "ST: ssdp:all\r\n\r\n"
+                val data = message.toByteArray()
+                val packet = DatagramPacket(data, data.size, group, 1900)
+                socket.send(packet)
+
+                val seen = mutableSetOf<String>()
+                val end = System.currentTimeMillis() + 3000
+                while (System.currentTimeMillis() < end) {
+                    try {
+                        val buf = ByteArray(2048)
+                        val resp = DatagramPacket(buf, buf.size)
+                        socket.receive(resp)
+                        val ip = resp.address.hostAddress ?: continue
+                        val text = String(resp.data, 0, resp.length)
+                        if (ip !in seen) {
+                            seen.add(ip)
+                            val name = guessName(text)
+                            withContext(Dispatchers.Main) { onFound(Device(ip, name)) }
+                        }
+                    } catch (e: SocketTimeoutException) {
+                        break
+                    }
+                }
+                socket.close()
+            } catch (e: Exception) {
+                // discovery failed silently, user can still enter IP manually
+            }
+        }
+    }
+
+    private fun guessName(ssdpResponse: String): String {
+        return when {
+            ssdpResponse.contains("samsung", ignoreCase = true) -> "Samsung TV"
+            ssdpResponse.contains("tizen", ignoreCase = true) -> "Samsung TV (Tizen)"
+            else -> "Network device"
+        }
+    }
+
+    private fun connect(ip: String, onStatus: (String, Boolean) -> Unit) {
+        val name = Base64.encodeToString("TVRemote".toByteArray(), Base64.NO_WRAP)
+        val url = "ws://$ip:8001/api/v2/channels/samsung.remote.control?name=$name"
+        val request = Request.Builder().url(url).build()
+
+        socket = client.newWebSocket(request, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                onStatus("Connected", true)
+            }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                onStatus("Connection failed: ${t.message}", false)
+            }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                onStatus("Disconnected", false)
+            }
+        })
+    }
+
+    private fun sendKey(key: String) {
+        val payload = """
+            {"method":"ms.remote.control","params":{"Cmd":"Click","DataOfCmd":"$key","Option":"false","TypeOfRemote":"SendRemoteKey"}}
+        """.trimIndent()
+        socket?.send(payload)
+    }
+}
+
+@Composable
+fun RemoteApp(
+    onDiscover: ((Device) -> Unit) -> Unit,
+    onConnect: (String, (String, Boolean) -> Unit) -> Unit,
+    onSendKey: (String) -> Unit
+) {
+    var devices by remember { mutableStateOf(listOf<Device>()) }
+    var manualIp by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Not connected") }
+    var connected by remember { mutableStateOf(false) }
+    var scanning by remember { mutableStateOf(false) }
+
+    fun scan() {
+        devices = emptyList()
+        scanning = true
+        onDiscover { dev ->
+            if (devices.none { it.ip == dev.ip }) devices = devices + dev
+        }
+        CoroutineScope(Dispatchers.Main).launch {
+            delay(3200)
+            scanning = false
+        }
+    }
+
+    LaunchedEffect(Unit) { scan() }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(12.dp))
+            Text("TV Remote", fontSize = 22.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(8.dp))
+
+            AssistChip(
+                onClick = {},
+                label = { Text(if (scanning) "Searching for devices…" else status) }
+            )
+            Spacer(Modifier.height(16.dp))
+
+            if (!connected) {
+                Card(
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(20.dp)) {
+                        Text("Found on network", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Spacer(Modifier.height(10.dp))
+                        LazyColumn(modifier = Modifier.heightIn(max = 220.dp)) {
+                            items(devices) { dev ->
+                                Card(
+                                    shape = RoundedCornerShape(20.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp),
+                                    onClick = {
+                                        onConnect(dev.ip) { s, ok ->
+                                            status = s
+                                            connected = ok
+                                        }
+                                    }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("📺  ", fontSize = 20.sp)
+                                        Column {
+                                            Text(dev.name, fontWeight = FontWeight.Medium)
+                                            Text(dev.ip, fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        TextButton(onClick = { scan() }) { Text("↻ Scan again") }
+
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = manualIp,
+                                onValueChange = { manualIp = it },
+                                label = { Text("Or enter IP manually") },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Button(
+                                onClick = {
+                                    onConnect(manualIp) { s, ok ->
+                                        status = s
+                                        connected = ok
+                                    }
+                                },
+                                shape = RoundedCornerShape(16.dp)
+                            ) { Text("Go") }
+                        }
+                    }
+                }
+            } else {
+                RemoteControls(onSendKey)
+            }
+        }
+    }
+}
+
+@Composable
+fun RemoteControls(onSendKey: (String) -> Unit) {
+    Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp)) {
+            Text("Number pad", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            val keys = listOf("1","2","3","4","5","6","7","8","9","⚙","0","≡")
+            val keyCodes = listOf(
+                "KEY_1","KEY_2","KEY_3","KEY_4","KEY_5","KEY_6",
+                "KEY_7","KEY_8","KEY_9","KEY_TOOLS","KEY_0","KEY_CH_LIST"
+            )
+            for (row in keys.indices step 3) {
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    for (i in row until row + 3) {
+                        Button(
+                            onClick = { onSendKey(keyCodes[i]) },
+                            modifier = Modifier.weight(1f).padding(4.dp).aspectRatio(1f),
+                            shape = RoundedCornerShape(20.dp)
+                        ) { Text(keys[i], fontSize = 18.sp) }
+                    }
+                }
+            }
+        }
+    }
+
+    Spacer(Modifier.height(12.dp))
+
+    Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Navigation", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.align(Alignment.Start))
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = { onSendKey("KEY_UP") }, shape = RoundedCornerShape(16.dp)) { Text("▲") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { onSendKey("KEY_LEFT") }, shape = RoundedCornerShape(16.dp)) { Text("◀") }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { onSendKey("KEY_ENTER") }, shape = RoundedCornerShape(50)) { Text("OK") }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { onSendKey("KEY_RIGHT") }, shape = RoundedCornerShape(16.dp)) { Text("▶") }
+            }
+            Button(onClick = { onSendKey("KEY_DOWN") }, shape = RoundedCornerShape(16.dp)) { Text("▼") }
+        }
+    }
+
+    Spacer(Modifier.height(12.dp))
+
+    Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp)) {
+            Text("Controls", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            val controls = listOf(
+                "Back" to "KEY_RETURN", "Home" to "KEY_HOME",
+                "Menu" to "KEY_MENU", "Power" to "KEY_POWER",
+                "Vol+" to "KEY_VOLUP", "Vol-" to "KEY_VOLDOWN",
+                "Mute" to "KEY_MUTE", "Source" to "KEY_SOURCE"
+            )
+            for (row in controls.indices step 4) {
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    for (i in row until minOf(row + 4, controls.size)) {
+                        Button(
+                            onClick = { onSendKey(controls[i].second) },
+                            modifier = Modifier.weight(1f).padding(2.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) { Text(controls[i].first, fontSize = 11.sp) }
+                    }
+                }
+            }
+        }
+    }
+}
