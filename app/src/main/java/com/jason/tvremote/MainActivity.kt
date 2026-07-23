@@ -332,13 +332,14 @@ fun RemoteControls(onSendKey: (String) -> Unit) {
                 "KEY_7","KEY_8","KEY_9","KEY_TOOLS","KEY_0","KEY_CH_LIST"
             )
             for (row in keys.indices step 3) {
-                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                     for (i in row until row + 3) {
                         Button(
                             onClick = { onSendKey(keyCodes[i]) },
-                            modifier = Modifier.weight(1f).padding(4.dp).aspectRatio(1f),
-                            shape = RoundedCornerShape(20.dp)
-                        ) { Text(keys[i], fontSize = 18.sp) }
+                            modifier = Modifier.weight(1f).padding(3.dp).height(48.dp),
+                            contentPadding = PaddingValues(0.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) { Text(keys[i], fontSize = 15.sp) }
                     }
                 }
             }
@@ -351,15 +352,42 @@ fun RemoteControls(onSendKey: (String) -> Unit) {
         Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Navigation", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.align(Alignment.Start))
             Spacer(Modifier.height(10.dp))
-            Button(onClick = { onSendKey("KEY_UP") }, shape = RoundedCornerShape(16.dp)) { Text("▲") }
+            Button(
+                onClick = { onSendKey("KEY_UP") },
+                modifier = Modifier.size(56.dp),
+                contentPadding = PaddingValues(0.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) { Text("▲") }
+            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { onSendKey("KEY_LEFT") }, shape = RoundedCornerShape(16.dp)) { Text("◀") }
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = { onSendKey("KEY_ENTER") }, shape = RoundedCornerShape(50)) { Text("OK") }
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = { onSendKey("KEY_RIGHT") }, shape = RoundedCornerShape(16.dp)) { Text("▶") }
+                Button(
+                    onClick = { onSendKey("KEY_LEFT") },
+                    modifier = Modifier.size(56.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) { Text("◀") }
+                Spacer(Modifier.width(6.dp))
+                Button(
+                    onClick = { onSendKey("KEY_ENTER") },
+                    modifier = Modifier.size(56.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    shape = RoundedCornerShape(50)
+                ) { Text("OK", fontSize = 12.sp) }
+                Spacer(Modifier.width(6.dp))
+                Button(
+                    onClick = { onSendKey("KEY_RIGHT") },
+                    modifier = Modifier.size(56.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) { Text("▶") }
             }
-            Button(onClick = { onSendKey("KEY_DOWN") }, shape = RoundedCornerShape(16.dp)) { Text("▼") }
+            Spacer(Modifier.height(6.dp))
+            Button(
+                onClick = { onSendKey("KEY_DOWN") },
+                modifier = Modifier.size(56.dp),
+                contentPadding = PaddingValues(0.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) { Text("▼") }
         }
     }
 
@@ -410,28 +438,6 @@ fun RemoteControls(onSendKey: (String) -> Unit) {
                             shape = RoundedCornerShape(16.dp)
                         ) { Text(media[i].first, fontSize = 11.sp) }
                     }
-                }
-            }
-        }
-    }
-
-    Spacer(Modifier.height(12.dp))
-
-    Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp)) {
-            Text("Apps", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Spacer(Modifier.height(10.dp))
-            val apps = listOf(
-                "Netflix" to "KEY_NETFLIX", "Prime Video" to "KEY_AMAZON",
-                "YouTube" to "KEY_HDMI"
-            )
-            Row(modifier = Modifier.fillMaxWidth()) {
-                for (app in apps) {
-                    Button(
-                        onClick = { onSendKey(app.second) },
-                        modifier = Modifier.weight(1f).padding(2.dp),
-                        shape = RoundedCornerShape(16.dp)
-                    ) { Text(app.first, fontSize = 11.sp) }
                 }
             }
         }
