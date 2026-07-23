@@ -1,0 +1,47 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- remote body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39,25 L39,83 Q39,87 43,87 L65,87 Q69,87 69,83 L69,25 Q69,21 65,21 L43,21 Q39,21 39,25 Z" />
+
+    <!-- power button -->
+    <path
+        android:fillColor="#1F2A56"
+        android:pathData="M50,29 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+    <!-- top row of small buttons -->
+    <path
+        android:fillColor="#1F2A56"
+        android:pathData="M42.5,44 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+    <path
+        android:fillColor="#1F2A56"
+        android:pathData="M51.5,44 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+    <path
+        android:fillColor="#1F2A56"
+        android:pathData="M60.5,44 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+
+    <!-- d-pad ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1F2A56"
+        android:strokeWidth="3"
+        android:pathData="M45,62 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+
+    <!-- d-pad center -->
+    <path
+        android:fillColor="#1F2A56"
+        android:pathData="M51.8,62 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+
+    <!-- bottom two buttons -->
+    <path
+        android:fillColor="#1F2A56"
+        android:pathData="M45.5,78 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+    <path
+        android:fillColor="#1F2A56"
+        android:pathData="M57.5,78 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+</vector>

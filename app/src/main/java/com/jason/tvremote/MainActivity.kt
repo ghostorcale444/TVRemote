@@ -16,6 +16,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -231,7 +233,15 @@ fun RemoteApp(
 
     LaunchedEffect(Unit) { scan() }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    val bgGradient = Brush.verticalGradient(
+        colors = listOf(
+            Color(0xFF0F1229),
+            Color(0xFF1F2A56),
+            Color(0xFF3A2360)
+        )
+    )
+
+    Box(modifier = Modifier.fillMaxSize().background(bgGradient)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -322,103 +332,139 @@ fun RemoteApp(
 
 @Composable
 fun RemoteControls(onSendKey: (String) -> Unit) {
-    Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp)) {
-            Text("Number pad", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Spacer(Modifier.height(10.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        NumpadCard(modifier = Modifier.weight(1f), onSendKey = onSendKey)
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            NavigationCard(onSendKey)
+            ControlsCard(onSendKey)
+        }
+    }
+
+    Spacer(Modifier.height(12.dp))
+
+    MediaCard(onSendKey)
+
+    Spacer(Modifier.height(24.dp))
+}
+
+@Composable
+fun NumpadCard(modifier: Modifier = Modifier, onSendKey: (String) -> Unit) {
+    Card(shape = RoundedCornerShape(24.dp), modifier = modifier) {
+        Column(Modifier.padding(14.dp)) {
+            Text("Number pad", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
             val keys = listOf("1","2","3","4","5","6","7","8","9","⚙","0","≡")
             val keyCodes = listOf(
                 "KEY_1","KEY_2","KEY_3","KEY_4","KEY_5","KEY_6",
                 "KEY_7","KEY_8","KEY_9","KEY_TOOLS","KEY_0","KEY_CH_LIST"
             )
             for (row in keys.indices step 3) {
-                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                     for (i in row until row + 3) {
                         Button(
                             onClick = { onSendKey(keyCodes[i]) },
-                            modifier = Modifier.weight(1f).padding(3.dp).height(48.dp),
+                            modifier = Modifier.weight(1f).padding(2.dp).height(36.dp),
                             contentPadding = PaddingValues(0.dp),
-                            shape = RoundedCornerShape(16.dp)
-                        ) { Text(keys[i], fontSize = 15.sp) }
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text(keys[i], fontSize = 12.sp) }
                     }
                 }
             }
         }
     }
+}
 
-    Spacer(Modifier.height(12.dp))
-
-    Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Navigation", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.align(Alignment.Start))
-            Spacer(Modifier.height(10.dp))
+@Composable
+fun NavigationCard(onSendKey: (String) -> Unit) {
+    Card(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(14.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "Navigation",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                modifier = Modifier.align(Alignment.Start)
+            )
+            Spacer(Modifier.height(8.dp))
             Button(
                 onClick = { onSendKey("KEY_UP") },
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(42.dp),
                 contentPadding = PaddingValues(0.dp),
-                shape = RoundedCornerShape(16.dp)
-            ) { Text("▲") }
-            Spacer(Modifier.height(6.dp))
+                shape = RoundedCornerShape(12.dp)
+            ) { Text("▲", fontSize = 13.sp) }
+            Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = { onSendKey("KEY_LEFT") },
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier.size(42.dp),
                     contentPadding = PaddingValues(0.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) { Text("◀") }
-                Spacer(Modifier.width(6.dp))
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text("◀", fontSize = 13.sp) }
+                Spacer(Modifier.width(4.dp))
                 Button(
                     onClick = { onSendKey("KEY_ENTER") },
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier.size(42.dp),
                     contentPadding = PaddingValues(0.dp),
                     shape = RoundedCornerShape(50)
-                ) { Text("OK", fontSize = 12.sp) }
-                Spacer(Modifier.width(6.dp))
+                ) { Text("OK", fontSize = 10.sp) }
+                Spacer(Modifier.width(4.dp))
                 Button(
                     onClick = { onSendKey("KEY_RIGHT") },
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier.size(42.dp),
                     contentPadding = PaddingValues(0.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) { Text("▶") }
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text("▶", fontSize = 13.sp) }
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Button(
                 onClick = { onSendKey("KEY_DOWN") },
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(42.dp),
                 contentPadding = PaddingValues(0.dp),
-                shape = RoundedCornerShape(16.dp)
-            ) { Text("▼") }
+                shape = RoundedCornerShape(12.dp)
+            ) { Text("▼", fontSize = 13.sp) }
         }
     }
+}
 
-    Spacer(Modifier.height(12.dp))
-
-    Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp)) {
-            Text("Controls", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Spacer(Modifier.height(10.dp))
+@Composable
+fun ControlsCard(onSendKey: (String) -> Unit) {
+    Card(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp)) {
+            Text("Controls", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
             val controls = listOf(
-                "Back" to "KEY_RETURN", "Home" to "KEY_HOME",
-                "Menu" to "KEY_MENU", "Power" to "KEY_POWER",
                 "Vol+" to "KEY_VOLUP", "Vol-" to "KEY_VOLDOWN",
-                "Mute" to "KEY_MUTE", "Source" to "KEY_SOURCE"
+                "Home" to "KEY_HOME", "Back" to "KEY_RETURN",
+                "Menu" to "KEY_MENU", "Mute" to "KEY_MUTE",
+                "Source" to "KEY_SOURCE", "Power" to "KEY_POWER"
             )
-            for (row in controls.indices step 4) {
-                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    for (i in row until minOf(row + 4, controls.size)) {
+            for (row in controls.indices step 2) {
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    for (i in row until minOf(row + 2, controls.size)) {
                         Button(
                             onClick = { onSendKey(controls[i].second) },
-                            modifier = Modifier.weight(1f).padding(2.dp),
-                            shape = RoundedCornerShape(16.dp)
-                        ) { Text(controls[i].first, fontSize = 11.sp) }
+                            modifier = Modifier.weight(1f).padding(2.dp).height(36.dp),
+                            contentPadding = PaddingValues(0.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text(controls[i].first, fontSize = 10.sp) }
                     }
                 }
             }
         }
     }
+}
 
-    Spacer(Modifier.height(12.dp))
-
+@Composable
+fun MediaCard(onSendKey: (String) -> Unit) {
     Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp)) {
             Text("Media", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -442,6 +488,4 @@ fun RemoteControls(onSendKey: (String) -> Unit) {
             }
         }
     }
-
-    Spacer(Modifier.height(24.dp))
 }
