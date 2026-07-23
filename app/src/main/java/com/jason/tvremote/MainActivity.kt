@@ -86,8 +86,12 @@ class MainActivity : ComponentActivity() {
                         if (ip !in seen) {
                             seen.add(ip)
                             val location = extractHeader(text, "LOCATION")
-                            val name = fetchFriendlyName(location) ?: guessName(text)
-                            withContext(Dispatchers.Main) { onFound(Device(ip, name)) }
+                            val isSamsung = text.contains("samsung", ignoreCase = true) ||
+                                    text.contains("tizen", ignoreCase = true)
+                            if (isSamsung) {
+                                val name = fetchFriendlyName(location) ?: guessName(text)
+                                withContext(Dispatchers.Main) { onFound(Device(ip, name)) }
+                            }
                         }
                     } catch (e: SocketTimeoutException) {
                         break
@@ -111,11 +115,19 @@ class MainActivity : ComponentActivity() {
             client.newCall(req).execute().use { resp ->
                 val body = resp.body?.string() ?: return null
                 val match = Regex("<friendlyName>(.*?)</friendlyName>").find(body)
-                match?.groupValues?.get(1)?.trim()
+                match?.groupValues?.get(1)?.trim()?.let { unescapeXml(it) }
             }
         } catch (e: Exception) {
             null
         }
+    }
+
+    private fun unescapeXml(s: String): String {
+        return s.replace("&quot;", """)
+            .replace("&apos;", "'")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&amp;", "&")
     }
 
     private fun guessName(ssdpResponse: String): String {
