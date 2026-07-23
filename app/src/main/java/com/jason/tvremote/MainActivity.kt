@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun unescapeXml(s: String): String {
-        return s.replace("&quot;", """)
+        return s.replace("&quot;", "\"")
             .replace("&apos;", "'")
             .replace("&lt;", "<")
             .replace("&gt;", ">")
