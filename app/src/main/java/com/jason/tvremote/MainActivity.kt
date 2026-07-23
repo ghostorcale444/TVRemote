@@ -273,6 +273,12 @@ fun RemoteApp(
                 ) {
                     Column(Modifier.padding(20.dp)) {
                         Text("Found on network", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Supported devices: Samsung (Tizen) TVs only, for now",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Spacer(Modifier.height(10.dp))
                         LazyColumn(modifier = Modifier.heightIn(max = 220.dp)) {
                             items(devices) { dev ->
@@ -343,8 +349,8 @@ fun RemoteControls(onSendKey: (String) -> Unit) {
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            NavigationCard(onSendKey)
             ControlsCard(onSendKey)
+            NavigationCard(onSendKey)
         }
     }
 
@@ -398,40 +404,40 @@ fun NavigationCard(onSendKey: (String) -> Unit) {
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = { onSendKey("KEY_UP") },
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier.size(50.dp),
                 contentPadding = PaddingValues(0.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) { Text("▲", fontSize = 13.sp) }
+                shape = RoundedCornerShape(14.dp)
+            ) { Text("▲", fontSize = 16.sp) }
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = { onSendKey("KEY_LEFT") },
-                    modifier = Modifier.size(42.dp),
+                    modifier = Modifier.size(50.dp),
                     contentPadding = PaddingValues(0.dp),
-                    shape = RoundedCornerShape(12.dp)
-                ) { Text("◀", fontSize = 13.sp) }
+                    shape = RoundedCornerShape(14.dp)
+                ) { Text("◀", fontSize = 16.sp) }
                 Spacer(Modifier.width(4.dp))
                 Button(
                     onClick = { onSendKey("KEY_ENTER") },
-                    modifier = Modifier.size(42.dp),
+                    modifier = Modifier.size(50.dp),
                     contentPadding = PaddingValues(0.dp),
                     shape = RoundedCornerShape(50)
-                ) { Text("OK", fontSize = 10.sp) }
+                ) { Text("OK", fontSize = 12.sp) }
                 Spacer(Modifier.width(4.dp))
                 Button(
                     onClick = { onSendKey("KEY_RIGHT") },
-                    modifier = Modifier.size(42.dp),
+                    modifier = Modifier.size(50.dp),
                     contentPadding = PaddingValues(0.dp),
-                    shape = RoundedCornerShape(12.dp)
-                ) { Text("▶", fontSize = 13.sp) }
+                    shape = RoundedCornerShape(14.dp)
+                ) { Text("▶", fontSize = 16.sp) }
             }
             Spacer(Modifier.height(4.dp))
             Button(
                 onClick = { onSendKey("KEY_DOWN") },
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier.size(50.dp),
                 contentPadding = PaddingValues(0.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) { Text("▼", fontSize = 13.sp) }
+                shape = RoundedCornerShape(14.dp)
+            ) { Text("▼", fontSize = 16.sp) }
         }
     }
 }
@@ -453,10 +459,10 @@ fun ControlsCard(onSendKey: (String) -> Unit) {
                     for (i in row until minOf(row + 2, controls.size)) {
                         Button(
                             onClick = { onSendKey(controls[i].second) },
-                            modifier = Modifier.weight(1f).padding(2.dp).height(36.dp),
+                            modifier = Modifier.weight(1f).padding(2.dp).height(42.dp),
                             contentPadding = PaddingValues(0.dp),
-                            shape = RoundedCornerShape(12.dp)
-                        ) { Text(controls[i].first, fontSize = 10.sp) }
+                            shape = RoundedCornerShape(14.dp)
+                        ) { Text(controls[i].first, fontSize = 11.sp) }
                     }
                 }
             }
