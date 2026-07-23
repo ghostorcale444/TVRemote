@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.*
 import okhttp3.*
 import java.net.*
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 data class Device(val ip: String, val name: String)
@@ -59,9 +60,6 @@ class MainActivity : ComponentActivity() {
         socket?.close(1000, "closing")
     }
 
-    // Real SSDP (UPnP) discovery — sends an M-SEARCH multicast packet and
-    // collects whichever devices reply. This is the same mechanism native
-    // smart-TV apps use; browsers cannot do this at all.
     private fun discoverDevices(onFound: (Device) -> Unit) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -87,7 +85,8 @@ class MainActivity : ComponentActivity() {
                         val text = String(resp.data, 0, resp.length)
                         if (ip !in seen) {
                             seen.add(ip)
-                            val name = guessName(text)
+                            val location = extractHeader(text, "LOCATION")
+                            val name = fetchFriendlyName(location) ?: guessName(text)
                             withContext(Dispatchers.Main) { onFound(Device(ip, name)) }
                         }
                     } catch (e: SocketTimeoutException) {
@@ -96,8 +95,26 @@ class MainActivity : ComponentActivity() {
                 }
                 socket.close()
             } catch (e: Exception) {
-                // discovery failed silently, user can still enter IP manually
             }
+        }
+    }
+
+    private fun extractHeader(response: String, header: String): String? {
+        val line = response.lines().firstOrNull { it.startsWith(header, ignoreCase = true) }
+        return line?.substringAfter(":")?.trim()
+    }
+
+    private fun fetchFriendlyName(locationUrl: String?): String? {
+        if (locationUrl == null) return null
+        return try {
+            val req = Request.Builder().url(locationUrl).build()
+            client.newCall(req).execute().use { resp ->
+                val body = resp.body?.string() ?: return null
+                val match = Regex("<friendlyName>(.*?)</friendlyName>").find(body)
+                match?.groupValues?.get(1)?.trim()
+            }
+        } catch (e: Exception) {
+            null
         }
     }
 
@@ -110,7 +127,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun connect(ip: String, onStatus: (String, Boolean) -> Unit) {
-        val name = Base64.encodeToString("TVRemote".toByteArray(), Base64.NO_WRAP)
+        val rawName = Base64.encodeToString("TV Remote".toByteArray(), Base64.NO_WRAP)
+        val name = URLEncoder.encode(rawName, "UTF-8")
         val url = "ws://$ip:8001/api/v2/channels/samsung.remote.control?name=$name"
         val request = Request.Builder().url(url).build()
 
@@ -202,7 +220,6 @@ fun RemoteApp(
                                         modifier = Modifier.padding(14.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("📺  ", fontSize = 20.sp)
                                         Column {
                                             Text(dev.name, fontWeight = FontWeight.Medium)
                                             Text(dev.ip, fontSize = 12.sp)
