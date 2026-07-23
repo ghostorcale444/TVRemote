@@ -6,7 +6,8 @@ import android.os.Bundle
 import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -232,7 +233,10 @@ fun RemoteApp(
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(20.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(12.dp))
@@ -241,7 +245,13 @@ fun RemoteApp(
 
             AssistChip(
                 onClick = {},
-                label = { Text(if (scanning) "Searching for devices…" else status) }
+                label = {
+                    Text(
+                        if (scanning) "Searching for devices…" else status,
+                        maxLines = 2,
+                        modifier = Modifier.widthIn(max = 260.dp)
+                    )
+                }
             )
             Spacer(Modifier.height(16.dp))
 
@@ -378,4 +388,54 @@ fun RemoteControls(onSendKey: (String) -> Unit) {
             }
         }
     }
+
+    Spacer(Modifier.height(12.dp))
+
+    Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp)) {
+            Text("Media", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            val media = listOf(
+                "Rewind" to "KEY_REWIND", "Play/Pause" to "KEY_PLAY",
+                "Fast Fwd" to "KEY_FF", "Stop" to "KEY_STOP",
+                "Ch Up" to "KEY_CHUP", "Ch Down" to "KEY_CHDOWN",
+                "Info" to "KEY_INFO", "Guide" to "KEY_GUIDE"
+            )
+            for (row in media.indices step 4) {
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    for (i in row until minOf(row + 4, media.size)) {
+                        Button(
+                            onClick = { onSendKey(media[i].second) },
+                            modifier = Modifier.weight(1f).padding(2.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) { Text(media[i].first, fontSize = 11.sp) }
+                    }
+                }
+            }
+        }
+    }
+
+    Spacer(Modifier.height(12.dp))
+
+    Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp)) {
+            Text("Apps", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            val apps = listOf(
+                "Netflix" to "KEY_NETFLIX", "Prime Video" to "KEY_AMAZON",
+                "YouTube" to "KEY_HDMI"
+            )
+            Row(modifier = Modifier.fillMaxWidth()) {
+                for (app in apps) {
+                    Button(
+                        onClick = { onSendKey(app.second) },
+                        modifier = Modifier.weight(1f).padding(2.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) { Text(app.first, fontSize = 11.sp) }
+                }
+            }
+        }
+    }
+
+    Spacer(Modifier.height(24.dp))
 }
