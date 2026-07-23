@@ -139,22 +139,61 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun connect(ip: String, onStatus: (String, Boolean) -> Unit) {
+        tryConnect(ip, 8001, false, onStatus)
+    }
+
+    private fun tryConnect(ip: String, port: Int, isRetry: Boolean, onStatus: (String, Boolean) -> Unit) {
         val rawName = Base64.encodeToString("TV Remote".toByteArray(), Base64.NO_WRAP)
         val name = URLEncoder.encode(rawName, "UTF-8")
-        val url = "ws://$ip:8001/api/v2/channels/samsung.remote.control?name=$name"
+        val scheme = if (port == 8002) "wss" else "ws"
+        val url = "$scheme://$ip:$port/api/v2/channels/samsung.remote.control?name=$name"
         val request = Request.Builder().url(url).build()
 
-        socket = client.newWebSocket(request, object : WebSocketListener() {
+        val clientToUse = if (port == 8002) {
+            client.newBuilder()
+                .hostnameVerifier { _, _ -> true }
+                .sslSocketFactory(trustAllSslSocketFactory(), trustAllManager())
+                .build()
+        } else client
+
+        socket = clientToUse.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                onStatus("Connected", true)
+                onStatus("Connected on port $port — waiting for TV response...", true)
+            }
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                onStatus("TV says: $text", true)
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                onStatus("Connection failed: ${t.message}", false)
+                if (!isRetry && port == 8001) {
+                    onStatus("Port 8001 failed, trying 8002 (secure)...", false)
+                    tryConnect(ip, 8002, true, onStatus)
+                } else {
+                    onStatus("Connection failed on both ports: ${t.message}", false)
+                }
             }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                onStatus("Disconnected", false)
+                if (!isRetry && port == 8001 && code == 1005) {
+                    onStatus("Port 8001 closed (code $code), trying 8002 (secure)...", false)
+                    tryConnect(ip, 8002, true, onStatus)
+                } else {
+                    onStatus("Disconnected (code $code): $reason", false)
+                }
             }
         })
+    }
+
+    private fun trustAllSslSocketFactory(): javax.net.ssl.SSLSocketFactory {
+        val context = javax.net.ssl.SSLContext.getInstance("SSL")
+        context.init(null, arrayOf(trustAllManager()), java.security.SecureRandom())
+        return context.socketFactory
+    }
+
+    private fun trustAllManager(): javax.net.ssl.X509TrustManager {
+        return object : javax.net.ssl.X509TrustManager {
+            override fun checkClientTrusted(chain: Array<out java.security.cert.X509Certificate>?, authType: String?) {}
+            override fun checkServerTrusted(chain: Array<out java.security.cert.X509Certificate>?, authType: String?) {}
+            override fun getAcceptedIssuers(): Array<java.security.cert.X509Certificate> = arrayOf()
+        }
     }
 
     private fun sendKey(key: String) {
